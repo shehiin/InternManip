@@ -94,8 +94,8 @@ class RealArxAgent(BaseAgent):
         if self.data_config == 'arx':
             left_arm_joint_indices = [12, 14, 16, 18, 20, 22] #todo
             right_arm_joint_indices = [13, 15, 17, 19, 21, 23]
-            left_gripper_joint_indices = [24]
-            right_gripper_joint_indices = [26]
+            left_gripper_joint_indices = [24, 25]
+            right_gripper_joint_indices = [26, 27]
             left_arm_qpos = [input['robot']['joints_state']['positions'][idx] for idx in left_arm_joint_indices]
             right_arm_qpos = [input['robot']['joints_state']['positions'][idx] for idx in right_arm_joint_indices]
             left_gripper_qpos_state = [input['robot']['joints_state']['positions'][idx] for idx in left_gripper_joint_indices]
@@ -104,14 +104,19 @@ class RealArxAgent(BaseAgent):
             # self._debug_print_data(left_gripper_qpos_state, title='Left Gripper Qpos State')
             # self._debug_print_data(right_arm_qpos, title='Right Arm Qpos')
             # self._debug_print_data(right_gripper_qpos_state, title='Right Gripper Qpos State')
+            sensors = input['robot']['sensors']
+            # Be tolerant to different sensor naming schemes
+            left_rgb = sensors.get('left_camera', sensors.get('hand_left', sensors.get('left_view')))['rgb']
+            right_rgb = sensors.get('right_camera', sensors.get('hand_right', sensors.get('right_view')))['rgb']
+            top_rgb = sensors.get('top_camera', sensors.get('head', sensors.get('top_view')))['rgb']
             converted_data = {
-                'video.hand_left': np.array([input['robot']['sensors']['left_camera']['rgb']]),
-                'video.hand_right': np.array([input['robot']['sensors']['right_camera']['rgb']]),
-                'video.head': np.array([input['robot']['sensors']['top_camera']['rgb']]),
-                'state.left_joint': np.array([left_arm_qpos]),
-                'state.left_gripper': np.array([left_gripper_qpos_state]),
-                'state.right_joint': np.array([right_arm_qpos]),
-                'state.right_gripper': np.array([right_gripper_qpos_state]),
+                'video.left_view': np.array([left_rgb]),
+                'video.right_view': np.array([right_rgb]),
+                'video.top_view': np.array([top_rgb]),
+                'state.left_arm_qpos': np.array([left_arm_qpos]),
+                'state.left_gripper_qpos_state': np.array([left_gripper_qpos_state]),
+                'state.right_arm_qpos': np.array([right_arm_qpos]),
+                'state.right_gripper_qpos_state': np.array([right_gripper_qpos_state]),
                 'annotation.human.action.task_description': [input['robot']['instruction']],
             }
         else:
@@ -120,10 +125,11 @@ class RealArxAgent(BaseAgent):
 
     def convert_output(self, output: dict, input: dict):
         if self.data_config == 'arx':
-            left_arm_action = (output['action.left_joint_delta'] + input['state.left_joint'][0]).tolist()
-            right_arm_action = (output['action.right_joint_delta'] + input['state.right_joint'][0]).tolist()
-            left_gripper_action = output['action.left_gripper'] #todo
-            right_gripper_action = output['action.right_gripper']
+            left_arm_action = (output['action.left_arm_delta_qpos'] + input['state.left_arm_qpos'][0]).tolist()
+            right_arm_action = (output['action.right_arm_delta_qpos'] + input['state.right_arm_qpos'][0]).tolist()
+            # map continuous [-1,1] close signals to expected range
+            left_gripper_action = output.get('action.left_gripper_close', output.get('action.left_gripper', 0.0))
+            right_gripper_action = output.get('action.right_gripper_close', output.get('action.right_gripper', 0.0))
             #todo
             converted_data = { 
                 'left_arm_action': left_arm_action,

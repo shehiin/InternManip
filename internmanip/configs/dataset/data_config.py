@@ -701,9 +701,12 @@ class AlohaDataConfig(BaseDataConfig):
 ###########################################################################################
 
 class ArxDataConfig(BaseDataConfig):
-    video_keys = ['video.head', 'video.hand_left', 'video.hand_right']
-    state_keys = ['state.left_joint','state.left_gripper', 'state.right_joint', 'state.right_gripper']
-    action_keys = ['action.left_joint_delta', 'action.left_gripper', 'action.right_joint_delta', 'action.right_gripper']
+    # Align with dataset metadata keys seen in dummy env (left_view/right_view/top_view)
+    video_keys = ['video.left_view', 'video.right_view', 'video.top_view']
+    # Align with metadata.json state keys
+    state_keys = ['state.left_arm_qpos','state.left_gripper_qpos_state', 'state.right_arm_qpos', 'state.right_gripper_qpos_state']
+    # Align with metadata.json action keys
+    action_keys = ['action.left_arm_delta_qpos', 'action.left_gripper_close', 'action.right_arm_delta_qpos', 'action.right_gripper_close']
     language_keys = ['annotation.human.action.task_description']
 
     def modality_config(self, observation_indices, action_indices) -> dict[str, ModalityConfig]:
@@ -760,13 +763,10 @@ class ArxDataConfig(BaseDataConfig):
             StateActionTransform(
                 apply_to=self.state_keys,
                 normalization_modes={
-                    # 'state.ee_pos': 'mean_std',
-                    # 'state.ee_rot': 'mean_std',
-                    # 'state.gripper': 'binary',
-                    'state.left_joint': 'q99',
-                    'state.right_joint': 'q99',
-                    'state.left_gripper': 'mean_std', 
-                    'state.right_gripper': 'mean_std'
+                    'state.left_arm_qpos': 'q99',
+                    'state.right_arm_qpos': 'q99',
+                    'state.left_gripper_qpos_state': 'mean_std', 
+                    'state.right_gripper_qpos_state': 'mean_std'
                 },
             ),
             # action transforms
@@ -774,13 +774,10 @@ class ArxDataConfig(BaseDataConfig):
             StateActionTransform(
                 apply_to=self.action_keys,
                 normalization_modes={
-                    # 'action.delta_ee_pos': 'mean_std',
-                    # 'action.delta_ee_rot': 'mean_std',
-                    # 'action.gripper': 'binary'
-                    'action.left_joint_delta': 'q99', 
-                    'action.right_joint_delta': 'q99',
-                    'action.left_gripper': 'mean_std', 
-                    'action.right_gripper': 'mean_std',
+                    'action.left_arm_delta_qpos': 'q99', 
+                    'action.right_arm_delta_qpos': 'q99',
+                    'action.left_gripper_close': 'mean_std', 
+                    'action.right_gripper_close': 'mean_std',
                 }
             ),
             # concat transforms
